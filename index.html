@@ -39,17 +39,16 @@
     .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 1px 6px rgba(0,0,0,.05)}
     .card h3{margin:2px 0 12px; font-size:1rem; color:var(--ink); letter-spacing:.3px}
     .problem{font-size:1.15rem}
+    .math{font-family:"Times New Roman",Times,"Liberation Serif",Tinos,serif; font-size:1.15em; font-weight:400; color:var(--ink)}
+    .math sup{font-size:.7em; line-height:0; vertical-align:.5em}
+    .problem .math{font-size:1.5em; margin-left:4px}
+    .solution li{margin-bottom:4px}
     .meta{font-size:.9rem; color:var(--muted)}
     details{margin-top:8px}
     summary{cursor:pointer; color:var(--accent); font-weight:600}
     .hint{margin:16px 0 0; color:var(--muted); font-size:.95rem}
     input.answer{display:block; width:100%; height:52px; margin-top:12px; padding:0 14px; font-size:1.25rem; letter-spacing:.02em}
-    .preview{min-height:32px; margin-top:8px; padding:0 2px; font-size:1.3rem; line-height:32px; overflow-wrap:anywhere}
-    .preview sup{line-height:0}
-    .keys{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-top:6px}
-    .keys button{height:44px; padding:0; font-size:1.15rem; border:1px solid var(--input-bd); color:var(--ink); touch-action:manipulation}
-    .keys button:disabled{color:#9a9a9e}
-    @media print{.keys{display:none}}
+    .preview{min-height:32px; margin-top:8px; padding:0 2px; font-size:1.35rem; line-height:32px; overflow-wrap:anywhere}
     .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
     .footnote{color:var(--muted); font-size:.8rem}
     @media (max-width:860px){.controls{grid-template-columns: repeat(2, minmax(0,1fr))} .grid{grid-template-columns:1fr}}
@@ -88,7 +87,7 @@
       <p class="hint">Type each answer as factors in parentheses, like (x+3)(2x-5). Check the preview under the box to make sure it looks right.</p>
       <div class="grid" id="problems"></div>
       <div class="row" style="margin-top:12px">
-        <button id="checkBtn" class="btn-primary" disabled>Check Answers</button>
+        <button id="checkBtn" class="btn-primary">Check Answers</button>
         <button id="submitBtn" class="btn-submit" disabled>Submit Results</button>
         <span id="score" class="status" aria-live="polite"></span>
       </div>
@@ -168,9 +167,9 @@
       const sample = `(${gcfTerm})(${innerHTML})`;
 
       const steps = [
-        `The GCF of every term in ${originalHTML} is ${gcfTerm}.`,
-        `Divide each term by ${gcfTerm}: ${originalHTML} ÷ ${gcfTerm} = ${innerHTML}.`,
-        `Write the GCF outside a set of parentheses containing the result: ${sample}.`
+        `The GCF of every term in ${mathHTML(originalHTML)} is ${mathHTML(gcfTerm)}.`,
+        `Divide each term by ${mathHTML(gcfTerm)}: ${mathHTML(`(${originalHTML}) ÷ ${gcfTerm} = ${innerHTML}`)}.`,
+        `Write the GCF outside a set of parentheses containing the result: ${mathHTML(sample)}.`
       ];
 
       return makeProblem(poly, sample, 'GCF', steps);
@@ -189,8 +188,8 @@
       const squareTermHTML = polyToHTML(A, 0, 0);
 
       const steps = [
-        `${a}x is squared to get ${squareTermHTML}, and ${b} is squared to get ${b*b}, so this is a difference of squares with u = ${a}x and v = ${b}.`,
-        `Apply the pattern u² - v² = (u - v)(u + v): ${sample}.`
+        `${mathHTML(`${a}x`)} is squared to get ${mathHTML(squareTermHTML)}, and ${mathHTML(b)} is squared to get ${mathHTML(b*b)}, so this is a difference of squares with ${mathHTML(`u = ${a}x`)} and ${mathHTML(`v = ${b}`)}.`,
+        `Apply the pattern ${mathHTML('u² - v² = (u - v)(u + v)')}: ${mathHTML(sample)}.`
       ];
 
       return makeProblem(poly, sample, 'DIFF', steps);
@@ -204,9 +203,9 @@
       const sample = `(x ${m>=0?'+':''}${m})(x ${n>=0?'+':''}${n})`;
 
       const steps = [
-        `Find two numbers that multiply to ${c} and add to ${b}.`,
-        `${m} and ${n} work: ${m} × ${n} = ${c} and ${m} ${n>=0?'+':''}${n} = ${b}.`,
-        `Write the binomials using those two numbers: ${sample}.`
+        `Find two numbers that multiply to ${mathHTML(c)} and add to ${mathHTML(b)}.`,
+        `${mathHTML(m)} and ${mathHTML(n)} work: ${mathHTML(`${m} × ${n} = ${c}`)} and ${mathHTML(`${m} ${n>=0?'+':''}${n} = ${b}`)}.`,
+        `Write the binomials using those two numbers: ${mathHTML(sample)}.`
       ];
 
       return makeProblem(poly, sample, 'A1', steps);
@@ -260,11 +259,11 @@
   const t1 = p * s, t2 = q * r;
   const trinomialHTML = polyToHTML(a, b, c);
   const steps = [
-    `Multiply a and c: ${a} × ${c} = ${productAC}; find two numbers that multiply to ${productAC} and add to ${b}.`,
-    `${t1} and ${t2} work: ${t1} × ${t2} = ${productAC} and ${t1} ${t2>=0?'+':''}${t2} = ${b}.`,
-    `Split the middle term: ${trinomialHTML} = ${a}x<sup>2</sup> ${t1>=0?'+':''}${t1}x ${t2>=0?'+':''}${t2}x ${c>=0?'+':''}${c}.`,
-    `Group and factor each pair to get ${p}x(${q}x ${s>=0?'+':''}${s}) ${r>=0?'+':''}${r}(${q}x ${s>=0?'+':''}${s}).`,
-    `Factor out the shared (${q}x ${s>=0?'+':''}${s}) to get ${sample}.`
+    `Multiply ${mathHTML('a')} and ${mathHTML('c')}: ${mathHTML(`${a} × ${c} = ${productAC}`)}; find two numbers that multiply to ${mathHTML(productAC)} and add to ${mathHTML(b)}.`,
+    `${mathHTML(t1)} and ${mathHTML(t2)} work: ${mathHTML(`${t1} × ${t2} = ${productAC}`)} and ${mathHTML(`${t1} ${t2>=0?'+':''}${t2} = ${b}`)}.`,
+    `Split the middle term: ${mathHTML(`${trinomialHTML} = ${a}x<sup>2</sup> ${t1>=0?'+':''}${t1}x ${t2>=0?'+':''}${t2}x ${c>=0?'+':''}${c}`)}.`,
+    `Group and factor each pair to get ${mathHTML(`${p}x(${q}x ${s>=0?'+':''}${s}) ${r>=0?'+':''}${r}(${q}x ${s>=0?'+':''}${s})`)}.`,
+    `Factor out the shared ${mathHTML(`(${q}x ${s>=0?'+':''}${s})`)} to get ${mathHTML(sample)}.`
   ];
 
   return makeProblem(poly, sample, 'AGT1', steps);
@@ -293,14 +292,24 @@
       return raw.replace(/\s+/g,'').replace(/X/g,'x').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u00d7\u00b7\u22c5]/g,'*').replace(/\u00b2/g,'^2');
     }
 
-    // Formatted version of whatever the student has typed so far
-    function previewHTML(raw){
-      return normalizeAnswer(raw)
-        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-        .replace(/([0-9x)])([+-])/g, '$1 $2 ')
-        .replace(/-/g,'−').replace(/\*/g,' · ')
-        .replace(/\^(\d+)/g,'<sup>$1</sup>')
-        .replace(/x/g,'<i>x</i>');
+    // MathType-style display: italic variables, true minus signs, raised exponents.
+    // Display only: grading and submission use the coefficients and the raw typed text.
+    function mathHTML(expr){
+      const src = String(expr).replace(/<sup>(\d+)<\/sup>/g,'^$1').replace(/²/g,'^2').replace(/\s+/g,'');
+      let out='', prev='';
+      for(const [tok] of src.matchAll(/\^\d+|[^]/gu)){
+        if(/^\^\d/.test(tok)) out += `<sup>${tok.slice(1)}</sup>`;
+        else if(/[a-z]/i.test(tok)) out += `<i>${tok}</i>`;
+        else if(tok==='+' || tok==='-'){
+          const sign = tok==='-' ? '−' : '+';
+          out += /[0-9a-z)]$/i.test(prev) ? ` ${sign} ` : sign; // spaced only between terms
+        }
+        else if(tok==='*') out += ' · ';
+        else if('=×÷'.includes(tok)) out += ` ${tok} `;
+        else out += tok.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;');
+        prev = tok;
+      }
+      return `<span class="math">${out}</span>`;
     }
 
     // Parse expression like (2x-3)(x+4) or -2(x+1)(x-5). Returns null if it can't be read.
@@ -358,7 +367,6 @@
       const val = sidEl.value.trim();
       const valid = isValidSid();
       sidErrorEl.style.display = (val && !valid) ? 'block' : 'none';
-      btnCheck.disabled = !valid;
       updateSubmitState();
       return valid;
     }
@@ -381,17 +389,9 @@
         return `
           <article class="card" data-idx="${i}">
             <h3>Problem ${i+1}</h3>
-            <div class="problem">Factor: <strong>${html}</strong></div>
+            <div class="problem">Factor: ${mathHTML(html)}</div>
             <input class="answer" id="ans-${i}" type="text" aria-label="Your answer for problem ${i+1}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
             <div class="preview" id="prev-${i}" aria-hidden="true"></div>
-            <div class="keys" role="group" aria-label="Math keys for problem ${i+1}">
-              <button type="button" data-key="x"><i>x</i></button>
-              <button type="button" data-key="(" aria-label="open parenthesis">(</button>
-              <button type="button" data-key=")" aria-label="close parenthesis">)</button>
-              <button type="button" data-key="+" aria-label="plus">+</button>
-              <button type="button" data-key="-" aria-label="minus">−</button>
-              <button type="button" data-key="back" aria-label="backspace">⌫</button>
-            </div>
             <div class="meta" id="msg-${i}" style="min-height:22px; margin-top:6px" aria-live="polite"></div>
             <div id="sol-${i}"></div>
           </article>`;
@@ -417,30 +417,13 @@
         <details class="solution">
           <summary>Show solution</summary>
           ${stepsHTML}
-          <div class="meta" style="margin-top:6px">One factored form: <strong>${p.sample}</strong></div>
+          <div class="meta" style="margin-top:6px">One factored form: ${mathHTML(p.sample)}</div>
         </details>`;
-    }
-
-    function syncKeys(i){
-      const locked = document.getElementById(`ans-${i}`).disabled;
-      problemsEl.querySelectorAll(`[data-idx="${i}"] .keys button`).forEach(b => { b.disabled = locked; });
-    }
-
-    function pressKey(btn){
-      const inp = btn.closest('.card').querySelector('.answer');
-      if(inp.disabled) return;
-      let start = inp.selectionStart;
-      const end = inp.selectionEnd;
-      const back = btn.dataset.key === 'back';
-      if(back && start === end) start = Math.max(0, start - 1);
-      inp.setRangeText(back ? '' : btn.dataset.key, start, end, 'end');
-      inp.focus();
-      inp.dispatchEvent(new Event('input', { bubbles:true }));
     }
 
     function onAnswerInput(e){
       if(!e.target.classList.contains('answer')) return;
-      e.target.closest('.card').querySelector('.preview').innerHTML = previewHTML(e.target.value);
+      e.target.closest('.card').querySelector('.preview').innerHTML = mathHTML(normalizeAnswer(e.target.value));
       // An edit after checking makes the score stale, so require another check before submitting
       if(graded){
         graded = false;
@@ -451,7 +434,14 @@
 
     function checkAnswers(){
       if(!window.__currentSet) return;
-      if(!updateSidValidation()) return;
+      if(!updateSidValidation()){
+        // Say why nothing was graded and take the student to the field that needs fixing
+        sidErrorEl.style.display = 'block';
+        setSubmitMsg('Enter a valid S-number (e.g., S12345) at the top of the page, then press Check Answers.', 'err');
+        sidEl.focus();
+        return;
+      }
+      if(!submitting) setSubmitMsg(''); // keep "Submitted" visible
       const set = window.__currentSet;
       let correct=0, unreadable=0;
       for(let i=0;i<set.length;i++){
@@ -493,7 +483,7 @@
         // Enforce required GCF (if any) must be outside
         if(gCoef>1 || gPow>0){
           if(!(monAbs===gCoef && monP===gPow)){
-            msg.innerHTML = `<span class="err">Factor out the GCF first: expected <strong>${gCoef}${gPow>0?`x${gPow===1?'':`^${gPow}`}`:''}</strong> outside.</span>`;
+            msg.innerHTML = `<span class="err">Factor out the GCF first: expected ${mathHTML(`${gCoef}${gPow>0?`x${gPow===1?'':`^${gPow}`}`:''}`)} outside.</span>`;
             revealSolution(sol, set[i]); inpEl.disabled=true; continue;
           }
         }
@@ -520,7 +510,6 @@
         inpEl.disabled = true;
         correct++;
       }
-      set.forEach((_, i) => syncKeys(i));
       scoreEl.textContent = `Score: ${correct}/${set.length}` + (unreadable ? ` (${unreadable} to fix)` : '');
       graded = true;
       updateSubmitState();
@@ -591,9 +580,6 @@
     document.getElementById('printBtn').addEventListener('click', ()=>window.print());
     sidEl.addEventListener('input', () => { uppercaseSidInput(); updateSidValidation(); });
     problemsEl.addEventListener('input', onAnswerInput);
-    // Keep focus (and the phone keyboard) in the answer box while tapping math keys
-    problemsEl.addEventListener('mousedown', e => { if(e.target.closest('.keys')) e.preventDefault(); });
-    problemsEl.addEventListener('click', e => { const b = e.target.closest('.keys button'); if(b) pressKey(b); });
     btnCheck.addEventListener('click', checkAnswers);
     btnSubmit.addEventListener('click', submitViaWebApp);
   </script>
