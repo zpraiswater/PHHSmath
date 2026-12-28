@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      <p class="hint">Type each answer as factors in parentheses, like (x+3)(2x-5). Check the preview under the box to make sure it looks right.</p>
+      <p class="hint">Type each answer as factors in parentheses, like (x+3)(2x−5). Check the preview under the box to make sure it looks right.</p>
       <div class="grid" id="problems"></div>
       <div class="row" style="margin-top:12px">
         <button id="checkBtn" class="btn-primary">Check Answers</button>
@@ -421,8 +421,18 @@
         </details>`;
     }
 
+    // Show a full-width minus in the box instead of the keyboard's short hyphen.
+    // Same length, so the cursor stays put; submission converts it back to "-".
+    function showTrueMinus(inp){
+      if(!inp.value.includes('-')) return;
+      const start = inp.selectionStart, end = inp.selectionEnd;
+      inp.value = inp.value.replace(/-/g,'−');
+      inp.setSelectionRange(start, end);
+    }
+
     function onAnswerInput(e){
       if(!e.target.classList.contains('answer')) return;
+      if(!e.isComposing) showTrueMinus(e.target); // rewriting mid-composition garbles phone keyboards
       e.target.closest('.card').querySelector('.preview').innerHTML = mathHTML(normalizeAnswer(e.target.value));
       // An edit after checking makes the score stale, so require another check before submitting
       if(graded){
@@ -537,7 +547,7 @@
       const score = scoreMatch ? Number(scoreMatch[1]) : "";
 
       const problems = set.map(p => ({ coeffs: p.coeffs || null, type: p.kind || null, gCoef: p.gCoef, gPow: p.gPow }));
-      const answers  = set.map((_, i) => ({ raw: document.getElementById(`ans-${i}`)?.value || "" }));
+      const answers  = set.map((_, i) => ({ raw: (document.getElementById(`ans-${i}`)?.value || "").replace(/−/g,'-') }));
 
       const payload = { date, sid, score, total: set.length, problems, answers };
 
@@ -580,6 +590,7 @@
     document.getElementById('printBtn').addEventListener('click', ()=>window.print());
     sidEl.addEventListener('input', () => { uppercaseSidInput(); updateSidValidation(); });
     problemsEl.addEventListener('input', onAnswerInput);
+    problemsEl.addEventListener('compositionend', onAnswerInput);
     btnCheck.addEventListener('click', checkAnswers);
     btnSubmit.addEventListener('click', submitViaWebApp);
   </script>
