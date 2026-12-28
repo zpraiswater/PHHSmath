@@ -42,6 +42,14 @@
     .meta{font-size:.9rem; color:var(--muted)}
     details{margin-top:8px}
     summary{cursor:pointer; color:var(--accent); font-weight:600}
+    .hint{margin:16px 0 0; color:var(--muted); font-size:.95rem}
+    input.answer{display:block; width:100%; height:52px; margin-top:12px; padding:0 14px; font-size:1.25rem; letter-spacing:.02em}
+    .preview{min-height:32px; margin-top:8px; padding:0 2px; font-size:1.3rem; line-height:32px; overflow-wrap:anywhere}
+    .preview sup{line-height:0}
+    .keys{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-top:6px}
+    .keys button{height:44px; padding:0; font-size:1.15rem; border:1px solid var(--input-bd); color:var(--ink); touch-action:manipulation}
+    .keys button:disabled{color:#9a9a9e}
+    @media print{.keys{display:none}}
     .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
     .footnote{color:var(--muted); font-size:.8rem}
     @media (max-width:860px){.controls{grid-template-columns: repeat(2, minmax(0,1fr))} .grid{grid-template-columns:1fr}}
@@ -77,6 +85,7 @@
         </div>
       </div>
 
+      <p class="hint">Type each answer as factors in parentheses, like (x+3)(2x-5). Check the preview under the box to make sure it looks right.</p>
       <div class="grid" id="problems"></div>
       <div class="row" style="margin-top:12px">
         <button id="checkBtn" class="btn-primary" disabled>Check Answers</button>
@@ -279,10 +288,27 @@
     function polyMul(a,b){ return [ a[0]*b[0], a[0]*b[1]+a[1]*b[0], a[0]*b[2]+a[1]*b[1]+a[2]*b[0] ]; }
     function polyEqual(s, t){ return s[0]===t[0] && s[1]===t[1] && s[2]===t[2]; }
 
-    // Parse expression like (2x-3)(x+4) or -2(x+1)(x-5)
+    // Fold keyboard/paste variants (capital X, typographic minus signs, ×, ²) into plain ASCII
+    function normalizeAnswer(raw){
+      return raw.replace(/\s+/g,'').replace(/X/g,'x').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u00d7\u00b7\u22c5]/g,'*').replace(/\u00b2/g,'^2');
+    }
+
+    // Formatted version of whatever the student has typed so far
+    function previewHTML(raw){
+      return normalizeAnswer(raw)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/([0-9x)])([+-])/g, '$1 $2 ')
+        .replace(/-/g,'−').replace(/\*/g,' · ')
+        .replace(/\^(\d+)/g,'<sup>$1</sup>')
+        .replace(/x/g,'<i>x</i>');
+    }
+
+    // Parse expression like (2x-3)(x+4) or -2(x+1)(x-5). Returns null if it can't be read.
     function expandExpression(expr){
       if(!expr) return null;
-      let s = expr.replace(/\s+/g,'');
+      let s = normalizeAnswer(expr).replace(/\+-/g,'-').replace(/^-\(/,'-1(');
+      if(!parensBalanced(s)) return null;
+      s = s.replace(/(\([^()]*\))\^2(?!\d)/g, '$1$1'); // (x+3)^2 -> (x+3)(x+3)
       s = s.replace(/([0-9x])\(/g, '$1*(').replace(/\)\(/g, ')*(').replace(/\)([0-9x])/g, ')*$1');
       const factorStrs = splitTopLevel(s,'*');
       if(factorStrs.length===0) return null;
@@ -291,10 +317,11 @@
       for(const f of factorStrs){ const pf = parseFactor(f); if(!pf) return null; factorPolys.push(pf); poly = polyMul(poly, pf); }
       return { poly, factorPolys };
     }
+    function parensBalanced(s){ let depth=0; for(const c of s){ if(c==='(') depth++; else if(c===')' && --depth<0) return false; } return depth===0; }
     function splitTopLevel(s, sep){ const out=[]; let depth=0; let start=0; for(let i=0;i<s.length;i++){ const c=s[i]; if(c==='(') depth++; else if(c===')') depth--; else if(c===sep && depth===0){ out.push(s.slice(start,i)); start=i+1; } } out.push(s.slice(start)); return out.filter(Boolean); }
     function parseFactor(f){ if(f[0]==='(' && f[f.length-1]===')') return parseSum(f.slice(1,-1)); return parseSum(f); }
-    function parseSum(s){ const terms = s.match(/[+-]?[^+-]+/g); if(!terms) return null; let poly=[0,0,0]; for(const t of terms){ const pt = parseTerm(t); if(!pt) return null; poly = polyAdd(poly, pt); } return poly; }
-    function parseTerm(t){ if(!t) return null; let coef=0, pow=0; if(t.includes('x')){ const [left, ...right] = t.split('x'); const before = left; if(before===''||before==='+') coef=1; else if(before==='-') coef=-1; else coef=parseFloat(before); pow=1; if(right.length>0){ const rest = right.join('x'); if(rest.startsWith('^')){ const p = parseInt(rest.slice(1),10); pow = isNaN(p)?1:p; } } } else { coef=parseFloat(t); pow=0; } if(isNaN(coef)) return null; if(pow<0 || pow>2) return null; const arr=[0,0,0]; arr[pow]=coef; return arr; }
+    function parseSum(s){ const terms = s.match(/[+-]?[^+-]+/g); if(!terms || terms.join('')!==s) return null; let poly=[0,0,0]; for(const t of terms){ const pt = parseTerm(t); if(!pt) return null; poly = polyAdd(poly, pt); } return poly; }
+    function parseTerm(t){ if(!/^[+-]?(\d+(\.\d+)?|(\d+(\.\d+)?\*?)?x(\^\d+)?)$/.test(t)) return null; let coef=0, pow=0; if(t.includes('x')){ const [left, ...right] = t.split('x'); const before = left; if(before===''||before==='+') coef=1; else if(before==='-') coef=-1; else coef=parseFloat(before); pow=1; if(right.length>0){ const rest = right.join('x'); if(rest.startsWith('^')){ const p = parseInt(rest.slice(1),10); pow = isNaN(p)?1:p; } } } else { coef=parseFloat(t); pow=0; } if(isNaN(coef)) return null; if(pow<0 || pow>2) return null; const arr=[0,0,0]; arr[pow]=coef; return arr; }
 
     // ======= Rendering & Checking =======
     const problemsEl = document.getElementById('problems');
@@ -355,9 +382,15 @@
           <article class="card" data-idx="${i}">
             <h3>Problem ${i+1}</h3>
             <div class="problem">Factor: <strong>${html}</strong></div>
-            <div class="row" style="margin-top:8px">
-              <label class="meta">Your answer (use parentheses, e.g., (x+3)(2x-5))</label>
-              <input class="answer" id="ans-${i}" type="text" placeholder="e.g., (x+3)(x+4) or -1(x-2)(x-3)" aria-label="Your answer for problem ${i+1}" />
+            <input class="answer" id="ans-${i}" type="text" aria-label="Your answer for problem ${i+1}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" />
+            <div class="preview" id="prev-${i}" aria-hidden="true"></div>
+            <div class="keys" role="group" aria-label="Math keys for problem ${i+1}">
+              <button type="button" data-key="x"><i>x</i></button>
+              <button type="button" data-key="(" aria-label="open parenthesis">(</button>
+              <button type="button" data-key=")" aria-label="close parenthesis">)</button>
+              <button type="button" data-key="+" aria-label="plus">+</button>
+              <button type="button" data-key="-" aria-label="minus">−</button>
+              <button type="button" data-key="back" aria-label="backspace">⌫</button>
             </div>
             <div class="meta" id="msg-${i}" style="min-height:22px; margin-top:6px" aria-live="polite"></div>
             <div id="sol-${i}"></div>
@@ -388,11 +421,39 @@
         </details>`;
     }
 
+    function syncKeys(i){
+      const locked = document.getElementById(`ans-${i}`).disabled;
+      problemsEl.querySelectorAll(`[data-idx="${i}"] .keys button`).forEach(b => { b.disabled = locked; });
+    }
+
+    function pressKey(btn){
+      const inp = btn.closest('.card').querySelector('.answer');
+      if(inp.disabled) return;
+      let start = inp.selectionStart;
+      const end = inp.selectionEnd;
+      const back = btn.dataset.key === 'back';
+      if(back && start === end) start = Math.max(0, start - 1);
+      inp.setRangeText(back ? '' : btn.dataset.key, start, end, 'end');
+      inp.focus();
+      inp.dispatchEvent(new Event('input', { bubbles:true }));
+    }
+
+    function onAnswerInput(e){
+      if(!e.target.classList.contains('answer')) return;
+      e.target.closest('.card').querySelector('.preview').innerHTML = previewHTML(e.target.value);
+      // An edit after checking makes the score stale, so require another check before submitting
+      if(graded){
+        graded = false;
+        scoreEl.textContent = '';
+        updateSubmitState();
+      }
+    }
+
     function checkAnswers(){
       if(!window.__currentSet) return;
       if(!updateSidValidation()) return;
       const set = window.__currentSet;
-      let correct=0;
+      let correct=0, unreadable=0;
       for(let i=0;i<set.length;i++){
         const target = set[i].coeffs; // [c0,c1,c2]
         const gCoef = set[i].gCoef, gPow = set[i].gPow;
@@ -409,7 +470,13 @@
         }
 
         const parsed = expandExpression(inp);
-        if(!parsed){ msg.innerHTML = '<span class="err">Could not parse. Use forms like (x+3)(2x-1) with parentheses.</span>'; revealSolution(sol, set[i]); inpEl.disabled = true; continue; }
+        if(!parsed){
+          // Likely a typo: leave the box open and the solution hidden so they can fix it
+          msg.innerHTML = '<span class="warn">We can\'t read this answer yet. Check your parentheses and symbols, then press Check Answers again.</span>';
+          sol.innerHTML = '';
+          unreadable++;
+          continue;
+        }
         if(!polyEqual(parsed.poly, [target[0],target[1],target[2]])){
           msg.innerHTML = '<span class="err">Does not expand to the original polynomial.</span>';
           revealSolution(sol, set[i]);
@@ -453,7 +520,8 @@
         inpEl.disabled = true;
         correct++;
       }
-      scoreEl.textContent = `Score: ${correct}/${set.length}`;
+      set.forEach((_, i) => syncKeys(i));
+      scoreEl.textContent = `Score: ${correct}/${set.length}` + (unreadable ? ` (${unreadable} to fix)` : '');
       graded = true;
       updateSubmitState();
       return correct;
@@ -522,6 +590,10 @@
 
     document.getElementById('printBtn').addEventListener('click', ()=>window.print());
     sidEl.addEventListener('input', () => { uppercaseSidInput(); updateSidValidation(); });
+    problemsEl.addEventListener('input', onAnswerInput);
+    // Keep focus (and the phone keyboard) in the answer box while tapping math keys
+    problemsEl.addEventListener('mousedown', e => { if(e.target.closest('.keys')) e.preventDefault(); });
+    problemsEl.addEventListener('click', e => { const b = e.target.closest('.keys button'); if(b) pressKey(b); });
     btnCheck.addEventListener('click', checkAnswers);
     btnSubmit.addEventListener('click', submitViaWebApp);
   </script>
